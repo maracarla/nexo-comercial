@@ -13,8 +13,3 @@ def inicio(request: Request):
         "inicio.html",
         {"titulo": "Nexo Comercial"},
     )
-
-
-@router.get("/salud")
-def salud():
-    return {"estado": "ok"}
