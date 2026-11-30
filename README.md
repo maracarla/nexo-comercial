@@ -72,4 +72,4 @@ Para detenerla: **Ctrl+C** en la terminal.
 
 ## Documentación
 
-- `docs/arquitectura.md`: capas, estructura de carpetas y qué tiene cada archivo (en preparación).
+- `docs/arquitectura.md`: capas, estructura de carpetas y qué tiene cada archivo.
