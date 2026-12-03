@@ -1,9 +1,10 @@
 # Base de datos: scripts y registro
 
-> Actualizado: 2026-12-03 14:20
+> Actualizado: 2026-12-03 14:50
 
 Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_y_persistencia.md`
-(en el repositorio del curso).
+(en el repositorio del curso). Explicación de ramas, usuarios y conexiones:
+`aprendizajes/bases_de_datos_administradas.md` (también en el repositorio del curso).
 
 ## Scripts
 
@@ -11,21 +12,32 @@ Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_
 |---|---|---|
 | `001_crear_tablas.sql` | Crea las 26 tablas del modelo, sus triggers e índices, en una transacción | desarrollo y production |
 | `002_credenciales_usuario.sql` | Agrega a `usuario` el usuario de acceso y el hash de la contraseña | desarrollo y production |
-| `003_permisos_aplicacion.sql` | Permisos del usuario de base limitado con el que se conecta la aplicación (pendiente) | desarrollo y production |
+| `003_permisos_aplicacion.sql` | Crea el usuario de base `nexo_app` (sin contraseña) y sus permisos | desarrollo y production |
 | `004_carga_inicial.sql` | Filas que el sistema necesita para funcionar (pendiente) | desarrollo y production |
 | `005_datos_demostracion.sql` | Datos sintéticos para probar y mostrar el sistema (pendiente) | desarrollo y production |
 
 **`005` en las dos ramas:** se aplica también en production porque es el entorno que ve el profesor y
 las dos ramas tienen solo datos sintéticos. Si una base llega a tener datos reales, `005` no se ejecuta en ella.
 
+## Usuarios de la base
+
+| Usuario | Para qué | Dónde se usa |
+|---|---|---|
+| `nexo_app` | La aplicación: lee, agrega y modifica filas. No borra filas, no modifica `auditoria`, no cambia tablas | `.env` de la dell (desarrollo) y Environment de Render (production) |
+| `neondb_owner` (dueño) | Aplicar los scripts de esta carpeta | Solo el SQL Editor de Neon |
+
 ## Secretos: nunca en este repositorio (es público)
 
 - **Contraseñas de las personas:** los usuarios se crean con `hash_contrasena` vacío (no pueden iniciar
   sesión). La contraseña se carga después, en cada rama, con un `UPDATE` en el SQL Editor que no se guarda
   en ningún archivo. Tampoco el hash va al repo: con él se pueden probar contraseñas por fuerza bruta.
-- **Usuario de base de la aplicación:** se crea desde la consola de Neon (**Roles**), que genera su
-  contraseña. Al repo va solo el script de permisos (`003`). Su cadena de conexión va al `.env` de la dell
-  (desarrollo) y a la configuración de Render (production).
+- **Usuario de base `nexo_app`:** se crea con SQL (`003`), sin contraseña. **No desde la consola de Neon**
+  (Roles): los roles creados ahí reciben `neon_superuser` y quedan como administradores.
+- **Contraseña de `nexo_app`, en cada rama:** la primera vez, una provisoria con
+  `ALTER ROLE nexo_app WITH PASSWORD '…'` (la consola no restablece la contraseña de un rol que nunca
+  tuvo una: "cannot update password for role without password") y enseguida **Roles → Reset password**,
+  que genera la definitiva. Las veces siguientes, solo Reset password. Nunca "Download .env".
+  Receta completa: `aprendizajes/bases_de_datos_administradas.md`.
 
 ## Cómo se aplica un script
 
@@ -41,7 +53,7 @@ las dos ramas tienen solo datos sintéticos. Si una base llega a tener datos rea
   archivo, borrando antes lo creado en desarrollo.
 - Si falla, la transacción deshace todo: presionar **ROLLBACK** en el editor, buscar la primera pestaña
   con error, corregir y volver a ejecutar.
-- Los scripts se aplican con el usuario dueño de la base (el del SQL Editor), no con el de la aplicación.
+- Una tabla nueva en un script futuro necesita su propio `GRANT` a `nexo_app` en ese script.
 
 **⚠️ Nada de `;` dentro de los comentarios `--`:** el editor de Neon corta las instrucciones en cada `;`,
 también dentro de un comentario, y la instrucción queda incompleta (`syntax error at end of input`).
@@ -75,6 +87,25 @@ FROM information_schema.columns
 WHERE table_name = 'usuario' AND column_name IN ('usuario_acceso', 'hash_contrasena');
 ```
 
+**`003`:**
+
+```sql
+-- Resultado esperado: dos filas, "INSERT, SELECT, UPDATE" con 25 tablas
+-- e "INSERT, SELECT" con 1 tabla (auditoria).
+SELECT privilegios, count(*) AS tablas
+FROM (
+    SELECT table_name,
+           string_agg(privilege_type, ', ' ORDER BY privilege_type) AS privilegios
+    FROM information_schema.role_table_grants
+    WHERE grantee = 'nexo_app'
+    GROUP BY table_name
+) AS t
+GROUP BY privilegios;
+```
+
+Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
+`/salud/db` (`{"base":"ok"}`).
+
 ## Registro de aplicaciones
 
 | Script | Rama | Fecha | Resultado |
@@ -83,3 +114,5 @@ WHERE table_name = 'usuario' AND column_name IN ('usuario_acceso', 'hash_contras
 | `001_crear_tablas.sql` | production | 03/12/2026 | OK (71 instrucciones; 26 tablas, 26 triggers, 45 índices). Un intento fallido antes, sin efecto: se ejecutó la consulta guardada en Neon, recortada |
 | `002_credenciales_usuario.sql` | desarrollo | 03/12/2026 | OK (dos columnas nuevas en `usuario`) |
 | `002_credenciales_usuario.sql` | production | 03/12/2026 | OK (dos columnas nuevas en `usuario`) |
+| `003_permisos_aplicacion.sql` | desarrollo | 03/12/2026 | OK (25 tablas con leer, agregar y modificar; `auditoria` con leer y agregar). Contraseña puesta y `.env` de la dell con `nexo_app` (prueba de integración OK) |
+| `003_permisos_aplicacion.sql` | production | 03/12/2026 | OK (igual que en desarrollo). Contraseña puesta y Render con `nexo_app` (`/salud/db` OK) |
