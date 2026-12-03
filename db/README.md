@@ -1,6 +1,6 @@
 # Base de datos: scripts y registro
 
-> Actualizado: 2026-12-03 14:50
+> Actualizado: 2026-12-03 16:25
 
 Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_y_persistencia.md`
 (en el repositorio del curso). Explicación de ramas, usuarios y conexiones:
@@ -13,7 +13,7 @@ Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_
 | `001_crear_tablas.sql` | Crea las 26 tablas del modelo, sus triggers e índices, en una transacción | desarrollo y production |
 | `002_credenciales_usuario.sql` | Agrega a `usuario` el usuario de acceso y el hash de la contraseña | desarrollo y production |
 | `003_permisos_aplicacion.sql` | Crea el usuario de base `nexo_app` (sin contraseña) y sus permisos | desarrollo y production |
-| `004_carga_inicial.sql` | Filas que el sistema necesita para funcionar (pendiente) | desarrollo y production |
+| `004_carga_inicial.sql` | Filas que el sistema necesita para funcionar: roles, usuarios (sin contraseña), zonas, divisiones, actividades, productos, criterio de alta, fuentes, estratos y configuración | desarrollo y production |
 | `005_datos_demostracion.sql` | Datos sintéticos para probar y mostrar el sistema (pendiente) | desarrollo y production |
 
 **`005` en las dos ramas:** se aplica también en production porque es el entorno que ve el profesor y
@@ -43,8 +43,11 @@ las dos ramas tienen solo datos sintéticos. Si una base llega a tener datos rea
 
 1. Entrar a `console.neon.tech` **con GitHub**, proyecto `nexo-comercial`, **SQL Editor**.
 2. Consulta nueva (**⊕**) y elegir la rama: primero **desarrollo**.
-3. **Copiar el archivo completo desde el repo** y pegarlo; **Run**. Resultado esperado: sin errores,
-   la última instrucción es `COMMIT`.
+3. **Copiar el archivo completo desde el repo** y pegarlo. **Antes de Run**, revisar que el texto
+   pegado empiece con el comentario inicial y termine en `COMMIT;`, y seleccionar todo dentro del
+   editor (**Ctrl+A**). Si el editor recorta el texto, se ejecuta solo una parte, y fuera de la
+   transacción (pasó con `004`). **Run**. Resultado esperado: sin errores, la última instrucción es
+   `COMMIT`.
 4. Comprobar (ver la consulta de cada script) y registrar abajo.
 5. Recién entonces, el **mismo archivo** en **production**, y registrar.
 
@@ -103,6 +106,29 @@ FROM (
 GROUP BY privilegios;
 ```
 
+**`004`:**
+
+```sql
+-- Resultado esperado: roles 4, usuarios 2, sin_hash 2, usuario_rol 3, zonas 5,
+-- divisiones 28, actividades 3, productos 2, criterios 1, fuentes 5, estratos 15,
+-- configuracion 7.
+SELECT
+    (SELECT count(*) FROM rol)                  AS roles,
+    (SELECT count(*) FROM usuario)              AS usuarios,
+    (SELECT count(*) FROM usuario WHERE hash_contrasena IS NULL) AS sin_hash,
+    (SELECT count(*) FROM usuario_rol)          AS usuario_rol,
+    (SELECT count(*) FROM zona_comercial)       AS zonas,
+    (SELECT count(*) FROM division_geografica)  AS divisiones,
+    (SELECT count(*) FROM actividad_productiva) AS actividades,
+    (SELECT count(*) FROM producto)             AS productos,
+    (SELECT count(*) FROM criterio_alta)        AS criterios,
+    (SELECT count(*) FROM fuente)               AS fuentes,
+    (SELECT count(*) FROM estrato)              AS estratos,
+    (SELECT count(*) FROM configuracion)        AS configuracion;
+```
+
+`sin_hash` baja a 0 cuando se pone la contraseña de cada usuario (por fuera del repo).
+
 Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
 `/salud/db` (`{"base":"ok"}`).
 
@@ -116,3 +142,5 @@ Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
 | `002_credenciales_usuario.sql` | production | 03/12/2026 | OK (dos columnas nuevas en `usuario`) |
 | `003_permisos_aplicacion.sql` | desarrollo | 03/12/2026 | OK (25 tablas con leer, agregar y modificar; `auditoria` con leer y agregar). Contraseña puesta y `.env` de la dell con `nexo_app` (prueba de integración OK) |
 | `003_permisos_aplicacion.sql` | production | 03/12/2026 | OK (igual que en desarrollo). Contraseña puesta y Render con `nexo_app` (`/salud/db` OK) |
+| `004_carga_inicial.sql` | desarrollo | 03/12/2026 | OK (4 roles, 2 usuarios sin contraseña, 5 zonas, 28 divisiones, 3 actividades, 2 productos, 1 criterio, 5 fuentes, 15 estratos, 7 parámetros). Un intento fallido antes: el texto pegado quedó recortado y se ejecutaron solo el último `INSERT` y el `COMMIT`, fuera de la transacción. Quedaron 7 filas en `configuracion`: se borraron y se ejecutó el archivo completo |
+| `004_carga_inicial.sql` | production | 03/12/2026 | OK (los mismos conteos que en desarrollo) |
