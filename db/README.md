@@ -1,6 +1,6 @@
 # Base de datos: scripts y registro
 
-> Actualizado: 2026-12-03 16:25
+> Actualizado: 2026-12-03 17:45
 
 Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_y_persistencia.md`
 (en el repositorio del curso). Explicación de ramas, usuarios y conexiones:
@@ -14,10 +14,25 @@ Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_
 | `002_credenciales_usuario.sql` | Agrega a `usuario` el usuario de acceso y el hash de la contraseña | desarrollo y production |
 | `003_permisos_aplicacion.sql` | Crea el usuario de base `nexo_app` (sin contraseña) y sus permisos | desarrollo y production |
 | `004_carga_inicial.sql` | Filas que el sistema necesita para funcionar: roles, usuarios (sin contraseña), zonas, divisiones, actividades, productos, criterio de alta, fuentes, estratos y configuración | desarrollo y production |
-| `005_datos_demostracion.sql` | Datos sintéticos para probar y mostrar el sistema (pendiente) | desarrollo y production |
+| `005_datos_demostracion.sql` | Datos sintéticos para probar y mostrar el sistema: 14 empresas con sus contactos, datos controlados, consumos e interacciones | desarrollo y production |
 
 **`005` en las dos ramas:** se aplica también en production porque es el entorno que ve el profesor y
 las dos ramas tienen solo datos sintéticos. Si una base llega a tener datos reales, `005` no se ejecuta en ella.
+
+## Datos de demostración (`005`)
+
+- **Todo es ficticio, a propósito** (este repositorio es público): nombres con "(demo)", calles y polos
+  industriales ficticios, mails y webs en `example.com` (dominio reservado para ejemplos), teléfonos
+  `+54 11 0000-00xx` (convención de prueba, no una numeración reservada), personas solo con cargo y
+  ninguna empresa con CUIT.
+- **Es la situación inicial:** no tiene auditoría ni exclusiones. Esas acciones se hacen desde la
+  aplicación, que es la que registra la auditoría.
+- **Las consultas al Registro "No Llame" vencen 25 días después de aplicar `005`:** se cargan con fecha de
+  5 días antes del día en que se aplica, y valen 30 días. Antes de la corrección hay que renovarlas en production con un script que
+  agregue una consulta nueva por teléfono, como se haría en la realidad.
+- **En desarrollo, para volver al punto de partida** después de probar: un script de reinicio que borre
+  los datos de trabajo y vuelva a aplicar `005` (pendiente, día 3). `005` no se aplica sobre una base que
+  ya tiene empresas.
 
 ## Usuarios de la base
 
@@ -129,6 +144,25 @@ SELECT
 
 `sin_hash` baja a 0 cuando se pone la contraseña de cada usuario (por fuera del repo).
 
+**`005`:**
+
+```sql
+-- Resultado esperado: empresas 14, direcciones 25, personas 5, medios 18, consultas 15,
+-- datos_controlados 56, consumos 18, modalidades 17, interacciones 7, marcas 2, auditoria 0.
+SELECT
+    (SELECT count(*) FROM empresa)             AS empresas,
+    (SELECT count(*) FROM direccion)           AS direcciones,
+    (SELECT count(*) FROM persona_contacto)    AS personas,
+    (SELECT count(*) FROM medio_contacto)      AS medios,
+    (SELECT count(*) FROM consulta_no_llame)   AS consultas,
+    (SELECT count(*) FROM dato_controlado)     AS datos_controlados,
+    (SELECT count(*) FROM consumo_producto)    AS consumos,
+    (SELECT count(*) FROM info_producto)       AS modalidades,
+    (SELECT count(*) FROM interaccion)         AS interacciones,
+    (SELECT count(*) FROM interaccion_marca)   AS marcas,
+    (SELECT count(*) FROM auditoria)           AS auditoria;
+```
+
 Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
 `/salud/db` (`{"base":"ok"}`).
 
@@ -144,3 +178,5 @@ Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
 | `003_permisos_aplicacion.sql` | production | 03/12/2026 | OK (igual que en desarrollo). Contraseña puesta y Render con `nexo_app` (`/salud/db` OK) |
 | `004_carga_inicial.sql` | desarrollo | 03/12/2026 | OK (4 roles, 2 usuarios sin contraseña, 5 zonas, 28 divisiones, 3 actividades, 2 productos, 1 criterio, 5 fuentes, 15 estratos, 7 parámetros). Un intento fallido antes: el texto pegado quedó recortado y se ejecutaron solo el último `INSERT` y el `COMMIT`, fuera de la transacción. Quedaron 7 filas en `configuracion`: se borraron y se ejecutó el archivo completo |
 | `004_carga_inicial.sql` | production | 03/12/2026 | OK (los mismos conteos que en desarrollo) |
+| `005_datos_demostracion.sql` | desarrollo | 03/12/2026 | OK (14 empresas, 25 direcciones, 5 personas, 18 medios, 15 consultas, 56 datos controlados, 18 consumos, 17 modalidades, 7 interacciones, 2 marcas, sin auditoría) |
+| `005_datos_demostracion.sql` | production | 03/12/2026 | OK (13 instrucciones, los mismos conteos que en desarrollo). Las consultas al Registro "No Llame" tienen fecha 28/11/2026 y vencen el 28/12/2026 |
