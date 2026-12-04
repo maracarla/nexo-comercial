@@ -4,11 +4,13 @@ import logging
 
 from fastapi import APIRouter, Depends, FastAPI, Request
 from fastapi.responses import RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_session_secret, is_development, session_cookie_secure
 from app.domain.errors import NexoError
-from app.web.rendering import templates
+from app.web.rendering import STATIC_DIR, templates
 from app.web.routes import acceso, inicio, salud
 from app.web.sesion import INACTIVIDAD_MAXIMA_SEGUNDOS, SesionRequeridaError, usuario_actual
 
@@ -32,6 +34,10 @@ app.add_middleware(
     same_site="lax",
     https_only=session_cookie_secure(),
 )
+
+# Archivos estáticos (CSS): públicos, porque los usa también la pantalla de inicio de sesión.
+# En static/ nunca va nada privado.
+app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 # Rutas públicas: lo mínimo para entrar y para que Render controle la aplicación.
 app.include_router(salud.router)

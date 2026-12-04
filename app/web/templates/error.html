@@ -1,15 +1,10 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Error · Nexo Comercial</title>
-</head>
-<body>
-    <main>
-        <h1>Nexo Comercial</h1>
-        <p role="alert">No pudimos completar la operación. Probá de nuevo en unos minutos.</p>
-        <p><a href="/">Volver al inicio</a></p>
-    </main>
-</body>
-</html>
+{% extends "base.html" %}
+
+{% block titulo %}Error · Nexo Comercial{% endblock %}
+
+{% block contenido %}
+<div class="alert alert-warning" role="alert">
+    No pudimos completar la operación. Probá de nuevo en unos minutos.
+</div>
+<p><a href="/">Volver al inicio</a></p>
+{% endblock %}

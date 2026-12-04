@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block titulo %}Nexo Comercial{% endblock %}</title>
+    <link rel="stylesheet" href="/static/css/bootstrap-flatly.min.css">
+</head>
+<body>
+    <a class="visually-hidden-focusable" href="#contenido">Saltar al contenido</a>
+
+    <header>
+        <nav class="navbar navbar-expand-md bg-primary" data-bs-theme="dark" aria-label="Principal">
+            <div class="container">
+                <a class="navbar-brand" href="/">Nexo Comercial</a>
+
+                {% if usuario %}
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#menu" aria-controls="menu" aria-expanded="false"
+                        aria-label="Abrir el menú">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="menu">
+                    <ul class="navbar-nav me-auto">
+                        <li class="nav-item">
+                            <a class="nav-link{% if seccion == 'empresas' %} active{% endif %}"
+                               {% if seccion == 'empresas' %}aria-current="page"{% endif %}
+                               href="/empresas">Empresas</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link{% if seccion == 'priorizadas' %} active{% endif %}"
+                               {% if seccion == 'priorizadas' %}aria-current="page"{% endif %}
+                               href="/priorizadas">Empresas priorizadas</a>
+                        </li>
+                    </ul>
+                    <span class="navbar-text me-3">{{ usuario.nombre }}</span>
+                    <form method="post" action="/logout">
+                        <button type="submit" class="btn btn-outline-light btn-sm">Salir</button>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+        </nav>
+    </header>
+
+    <main id="contenido" class="container py-4">
+        {% block avisos %}{% endblock %}
+        {% block contenido %}{% endblock %}
+    </main>
+
+    <script src="/static/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
