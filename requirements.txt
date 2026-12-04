@@ -2,6 +2,10 @@ argon2-cffi==25.1.0
 fastapi==0.165.0
 itsdangerous==2.2.0
 Jinja2==3.1.6
+# Dependencia de fastapi, fijada a mano: con la 1.46.0, la telemetría de fastapi 0.165.0
+# falla en cada pedido (TypeError en get_logger) y la aplicación no arranca en Render.
+# Revisar al actualizar fastapi.
+opentelemetry-api==1.45.2
 psycopg[binary]==3.3.9
 python-dotenv==1.2.4
 python-multipart==0.0.34
