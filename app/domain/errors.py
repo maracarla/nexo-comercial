@@ -8,3 +8,7 @@ class ConfigurationError(NexoError):
 
 class DatabaseUnavailableError(NexoError):
     """No se pudo conectar con la base de datos."""
+
+
+class DatabaseQueryError(NexoError):
+    """Falló una consulta a la base de datos, con la conexión ya abierta."""    

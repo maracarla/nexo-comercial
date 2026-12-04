@@ -6,6 +6,14 @@
     <title>{{ titulo }}</title>
 </head>
 <body>
+    <header>
+        <p>
+            {{ usuario.nombre }}
+            <form method="post" action="/logout" style="display: inline">
+                <button type="submit">Salir</button>
+            </form>
+        </p>
+    </header>
     <main>
         <h1>{{ titulo }}</h1>
         <p>Investigación de mercado B2B asistida por IA. Versión en construcción.</p>
