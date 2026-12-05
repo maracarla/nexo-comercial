@@ -30,9 +30,13 @@ las dos ramas tienen solo datos sintéticos. Si una base llega a tener datos rea
 - **Las consultas al Registro "No Llame" vencen 25 días después de aplicar `005`:** se cargan con fecha de
   5 días antes del día en que se aplica, y valen 30 días. Antes de la corrección hay que renovarlas en production con un script que
   agregue una consulta nueva por teléfono, como se haría en la realidad.
-- **En desarrollo, para volver al punto de partida** después de probar: un script de reinicio que borre
-  los datos de trabajo y vuelva a aplicar `005` (pendiente, día 3). `005` no se aplica sobre una base que
-  ya tiene empresas.
+- **En desarrollo, para volver al punto de partida** después de probar: ejecutar
+  `reinicio_desarrollo.sql` completo y después `005` completo, los dos en la rama desarrollo.
+  El reinicio vacía solo las 15 tablas de trabajo y no toca las de `004`. Antes de borrar,
+  comprueba la marca `entorno = desarrollo` en `configuracion`, una fila que existe solo en
+  desarrollo (agregada a mano el 04/12/2026). En production no existe, y ahí el script se
+  detiene sin cambiar nada. Probado el 04/12/2026: 0 empresas después del reinicio, 14 después de `005`.
+  `005` no se aplica sobre una base que ya tiene empresas.
 
 ## Usuarios de la base
 
