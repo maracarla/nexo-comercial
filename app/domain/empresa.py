@@ -1,8 +1,11 @@
 """Reglas de una empresa que no dependen de la base ni de la pantalla.
 
-Por ahora, las del alta manual (pantalla 1): el CUIT y los nombres. Son reglas puras: reciben
-datos y responden, sin consultar nada. Por eso se prueban sin base de datos.
+Por ahora, las de la pantalla 1: el CUIT y los nombres del alta manual, y cómo se ve una empresa
+en la lista del buscador. Son reglas puras: reciben datos y responden, sin consultar nada.
+Por eso se prueban sin base de datos.
 """
+
+from dataclasses import dataclass
 
 # Pesos del dígito verificador del CUIT, uno por cada uno de los 10 primeros dígitos.
 # Es el algoritmo público de ARCA (ex AFIP), llamado "módulo 11".
@@ -79,3 +82,26 @@ def errores_del_alta(
     if cuit is not None and not cuit_es_valido(cuit):
         errores.append(MENSAJE_CUIT_INVALIDO)
     return errores
+
+
+@dataclass(frozen=True)
+class EmpresaEncontrada:
+    """Una empresa en la lista de resultados del buscador (pantalla 1).
+
+    Solo lo necesario para reconocerla en la lista; el detalle está en la ficha.
+
+    Attributes:
+        id: Identificador en la tabla empresa.
+        nombre: El nombre comercial o, si no tiene, la razón social.
+        razon_social: El nombre legal, o None. Se muestra si es distinto del nombre.
+        avance: Hasta dónde llegó la investigación (identificado, verificado, relevado, descartado).
+        division: Partido, comuna o localidad de su dirección propia, o None si no tiene.
+        actividad: Su actividad productiva principal, o None si no tiene.
+    """
+
+    id: int
+    nombre: str
+    razon_social: str | None
+    avance: str
+    division: str | None
+    actividad: str | None

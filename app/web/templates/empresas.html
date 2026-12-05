@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block titulo %}Empresas · Nexo Comercial{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Empresas</h1>
+
+{# Buscador. role="search" le indica a los lectores de pantalla que es el buscador de la página. #}
+<form method="get" action="/empresas" role="search" class="mb-4">
+    <label for="q" class="form-label">Buscar por nombre, CUIT, calle o teléfono</label>
+    <div class="input-group">
+        <input id="q" name="q" type="search" class="form-control" value="{{ q }}" autofocus>
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </div>
+</form>
+
+{% if muy_corto %}
+<p class="text-body-secondary">Escribí al menos 2 caracteres.</p>
+{% endif %}
+
+{% if buscado %}
+    {% if resultados %}
+    {# Cómo se muestra cada avance. El código es el que guarda la base. #}
+    {% set etiquetas_avance = {
+        "identificado": "Identificado",
+        "verificado": "Verificado",
+        "relevado": "Relevado",
+        "descartado": "Descartado",
+    } %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle caption-top">
+            {% set cantidad = resultados | length %}
+            <caption>{{ cantidad }} {{ "empresa encontrada" if cantidad == 1 else "empresas encontradas" }} para «{{ q }}»</caption>
+            <thead>
+                <tr>
+                    <th scope="col">Empresa</th>
+                    <th scope="col">Actividad</th>
+                    <th scope="col">Localidad</th>
+                    <th scope="col">Avance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for empresa in resultados %}
+                <tr>
+                    <td>
+                        {{ empresa.nombre }}
+                        {% if empresa.razon_social and empresa.razon_social != empresa.nombre %}
+                        <br><small class="text-body-secondary">{{ empresa.razon_social }}</small>
+                        {% endif %}
+                    </td>
+                    <td>{{ empresa.actividad or "—" }}</td>
+                    <td>{{ empresa.division or "—" }}</td>
+                    <td>{{ etiquetas_avance.get(empresa.avance, empresa.avance) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No encontramos empresas para «{{ q }}».</p>
+    {% endif %}
+{% endif %}
+{% endblock %}
