@@ -15,7 +15,8 @@ Scripts SQL de la base en Neon. Modelo de datos: `ejercicios/u4/tp/diseno/datos_
 | `003_permisos_aplicacion.sql` | Crea el usuario de base `nexo_app` (sin contraseña) y sus permisos | desarrollo y production |
 | `004_carga_inicial.sql` | Filas que el sistema necesita para funcionar: roles, usuarios (sin contraseña), zonas, divisiones, actividades, productos, criterio de alta, fuentes, estratos y configuración | desarrollo y production |
 | `005_datos_demostracion.sql` | Datos sintéticos para probar y mostrar el sistema: 14 empresas con sus contactos, datos controlados, consumos e interacciones | desarrollo y production |
-
+| `006_fuente_actividad_adicional.sql` | Agrega a `empresa_actividad` la fuente de cada actividad adicional (`fuente_id`) y la regla de que toda adicional tiene fuente | desarrollo y production |
+| `reinicio_desarrollo.sql` | Vacía las 15 tablas de trabajo (sin `CASCADE`) para volver a aplicar `005`. Antes de borrar comprueba la marca `entorno = desarrollo` en `configuracion`, que existe solo en desarrollo: en production se detiene | **solo desarrollo** |
 **`005` en las dos ramas:** se aplica también en production porque es el entorno que ve el profesor y
 las dos ramas tienen solo datos sintéticos. Si una base llega a tener datos reales, `005` no se ejecuta en ella.
 
@@ -170,6 +171,21 @@ SELECT
 Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
 `/salud/db` (`{"base":"ok"}`).
 
+
+**`006`:**
+
+```sql
+-- Resultado esperado: fuente_id_admite_vacio YES, regla 1, nexo_app_puede_cargarla t.
+SELECT
+    (SELECT is_nullable
+     FROM information_schema.columns
+     WHERE table_name = 'empresa_actividad' AND column_name = 'fuente_id') AS fuente_id_admite_vacio,
+    (SELECT count(*)
+     FROM pg_constraint
+     WHERE conname = 'ck_empresa_actividad_adicional_con_fuente')       AS regla,
+    has_column_privilege('nexo_app', 'empresa_actividad', 'fuente_id', 'INSERT') AS nexo_app_puede_cargarla;
+```
+
 ## Registro de aplicaciones
 
 | Script | Rama | Fecha | Resultado |
@@ -184,3 +200,5 @@ Y la conexión: en la dell, `pytest -v -m integration` (`1 passed`); en Render,
 | `004_carga_inicial.sql` | production | 03/12/2026 | OK (los mismos conteos que en desarrollo) |
 | `005_datos_demostracion.sql` | desarrollo | 03/12/2026 | OK (14 empresas, 25 direcciones, 5 personas, 18 medios, 15 consultas, 56 datos controlados, 18 consumos, 17 modalidades, 7 interacciones, 2 marcas, sin auditoría) |
 | `005_datos_demostracion.sql` | production | 03/12/2026 | OK (13 instrucciones, los mismos conteos que en desarrollo). Las consultas al Registro "No Llame" tienen fecha 28/11/2026 y vencen el 28/12/2026 |
+| `006_fuente_actividad_adicional.sql` | desarrollo | 05/12/2026 | OK (4 instrucciones; columna `fuente_id` en `empresa_actividad` y la regla `ck_empresa_actividad_adicional_con_fuente`; `nexo_app` puede cargarla). Antes se comprobó que no había actividades adicionales (14 principales) |
+| `006_fuente_actividad_adicional.sql` | production | 05/12/2026 | OK (igual que en desarrollo). Antes se comprobó que no había actividades adicionales (14 principales) |
