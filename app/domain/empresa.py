@@ -270,3 +270,16 @@ class EmpresaEncontrada:
     avance: str
     division: str | None
     actividad: str | None
+
+
+@dataclass(frozen=True)
+class Opcion:
+    """Una opción de una lista del formulario de alta: una actividad, una división o una fuente.
+
+    Attributes:
+        id: Identificador en su tabla. Es lo que se guarda.
+        nombre: Lo que se muestra en pantalla.
+    """
+
+    id: int
+    nombre: str
