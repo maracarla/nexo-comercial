@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block titulo %}Agregar empresa · Nexo Comercial{% endblock %}
+
+{# Aviso después de un alta exitosa. role="status": el lector de pantalla lo anuncia sin
+   interrumpir. El formulario queda vacío, listo para "Agregar otra". #}
+{% block avisos %}
+{% if nombre_agregada %}
+<div class="alert alert-success" role="status">✓ {{ nombre_agregada }} agregada.</div>
+{% endif %}
+{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Agregar empresa</h1>
+
+{# Errores del formulario, todos juntos arriba. role="alert": el lector de pantalla los
+   anuncia apenas aparece la página. #}
+{% if errores %}
+<div class="alert alert-danger" role="alert">
+    <p class="mb-1"><strong>Revisá estos datos:</strong></p>
+    <ul class="mb-0">
+        {% for error in errores %}
+        <li>{{ error }}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}
+
+<form method="post" action="/empresas">
+
+    <fieldset class="mb-4">
+        <legend class="h5">Identificación</legend>
+        <p id="ayuda-nombres" class="form-text mt-0">Completá al menos uno de los dos.</p>
+        <div class="mb-3">
+            <label for="nombre_comercial" class="form-label">Nombre comercial</label>
+            <input id="nombre_comercial" name="nombre_comercial" type="text" class="form-control"
+                   value="{{ valores.get('nombre_comercial', '') }}" aria-describedby="ayuda-nombres"
+                   autocomplete="off">
+        </div>
+        <div class="mb-3">
+            <label for="razon_social" class="form-label">Razón social</label>
+            <input id="razon_social" name="razon_social" type="text" class="form-control"
+                   value="{{ valores.get('razon_social', '') }}" aria-describedby="ayuda-nombres"
+                   autocomplete="off">
+        </div>
+    </fieldset>
+
+    <fieldset class="mb-4">
+        <legend class="h5">Actividad</legend>
+        <div class="mb-3">
+            <label for="actividad_id" class="form-label">Actividad principal</label>
+            {# Los valores llegan como texto (valores) y los ids son números (opcion.id):
+               por eso se comparan con |string. #}
+            <select id="actividad_id" name="actividad_id" class="form-select" required>
+                <option value="">Elegí una actividad</option>
+                {% for opcion in opciones.actividades %}
+                <option value="{{ opcion.id }}"
+                        {% if valores.get('actividad_id') == opcion.id|string %}selected{% endif %}>
+                    {{ opcion.nombre }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+    </fieldset>
+
+
+    <fieldset class="mb-4">
+        <legend class="h5">Dirección</legend>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="calle" class="form-label">Calle o ruta</label>
+                <input id="calle" name="calle" type="text" class="form-control"
+                       value="{{ valores.get('calle', '') }}" required autocomplete="off">
+            </div>
+            <div class="col-md-2">
+                <label for="numero" class="form-label">Número</label>
+                <input id="numero" name="numero" type="text" class="form-control"
+                       value="{{ valores.get('numero', '') }}" required aria-describedby="ayuda-numero"
+                       autocomplete="off">
+                <div id="ayuda-numero" class="form-text">Si no tiene, s/n.</div>
+            </div>
+            <div class="col-md-4">
+                <label for="division_id" class="form-label">Partido, comuna o localidad</label>
+                <select id="division_id" name="division_id" class="form-select" required>
+                    <option value="">Elegí una división</option>
+                    {% for opcion in opciones.divisiones %}
+                    <option value="{{ opcion.id }}"
+                            {% if valores.get('division_id') == opcion.id|string %}selected{% endif %}>
+                        {{ opcion.nombre }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <p class="form-text mt-2 mb-0">País: Argentina.</p>
+    </fieldset>
+
+    <fieldset class="mb-4">
+        <legend class="h5">Contacto <span class="fw-normal fs-6 text-body-secondary">(opcional)</span></legend>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label for="telefono" class="form-label">Teléfono</label>
+                <input id="telefono" name="telefono" type="tel" class="form-control"
+                       value="{{ valores.get('telefono', '') }}" aria-describedby="ayuda-telefono"
+                       autocomplete="off">
+                <div id="ayuda-telefono" class="form-text">Con característica, por ejemplo +54 11 0000-0000.</div>
+            </div>
+            <div class="col-md-6">
+                {# Texto y no type="url": url rechazaría "www.ejemplo.com" sin https://,
+                   y se decidió no validar el formato (05/12). inputmode muestra el teclado
+                   de direcciones en un celular. #}
+                <label for="web" class="form-label">Sitio web</label>
+                <input id="web" name="web" type="text" inputmode="url" class="form-control"
+                       value="{{ valores.get('web', '') }}" autocomplete="off">
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset class="mb-4">
+        <legend class="h5">Fuente</legend>
+        <div class="mb-3">
+            <label for="fuente_id" class="form-label">¿De dónde salieron estos datos?</label>
+            <select id="fuente_id" name="fuente_id" class="form-select" required
+                    aria-describedby="ayuda-fuente">
+                <option value="">Elegí una fuente</option>
+                {% for opcion in opciones.fuentes %}
+                <option value="{{ opcion.id }}"
+                        {% if valores.get('fuente_id') == opcion.id|string %}selected{% endif %}>
+                    {{ opcion.nombre }}
+                </option>
+                {% endfor %}
+            </select>
+            <div id="ayuda-fuente" class="form-text">Una sola, para todo lo que cargás.</div>
+        </div>
+    </fieldset>    
+
+    {# "Más datos" plegado. Se abre solo si ya tiene algo cargado (por ejemplo, al volver
+       con un error en el CUIT), para que no quede escondido lo que hay que corregir. #}
+    <details class="mb-4"
+             {% if valores.get('cuit') or valores.get('cantidad_locales') or adicionales_marcadas %}open{% endif %}>
+        <summary class="h5">Más datos</summary>
+        <div class="row g-3 mt-1">
+            <div class="col-md-6">
+                <label for="cuit" class="form-label">CUIT</label>
+                <input id="cuit" name="cuit" type="text" inputmode="numeric" class="form-control"
+                       value="{{ valores.get('cuit', '') }}" aria-describedby="ayuda-cuit"
+                       autocomplete="off">
+                <div id="ayuda-cuit" class="form-text">11 números, con o sin guiones.</div>
+            </div>
+            <div class="col-md-6">
+                <label for="cantidad_locales" class="form-label">Cantidad de locales</label>
+                <input id="cantidad_locales" name="cantidad_locales" type="number" min="1" step="1"
+                       class="form-control" value="{{ valores.get('cantidad_locales', '') }}">
+            </div>
+        </div>
+
+        <fieldset class="mt-3">
+            <legend class="form-label fs-6">Otras actividades</legend>
+            <p id="ayuda-adicionales" class="form-text mt-0">No marques la actividad principal.</p>
+            {% for opcion in opciones.actividades %}
+            <div class="form-check">
+                <input id="adicional-{{ opcion.id }}" name="adicionales" type="checkbox"
+                       class="form-check-input" value="{{ opcion.id }}"
+                       aria-describedby="ayuda-adicionales"
+                       {% if opcion.id|string in adicionales_marcadas %}checked{% endif %}>
+                <label for="adicional-{{ opcion.id }}" class="form-check-label">{{ opcion.nombre }}</label>
+            </div>
+            {% endfor %}
+        </fieldset>
+    </details>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">Guardar</button>
+        <a href="/empresas" class="btn btn-outline-secondary">Cancelar</a>
+    </div>
+</form>
+{% endblock %}    
