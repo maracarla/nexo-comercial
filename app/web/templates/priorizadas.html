@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block titulo %}Empresas priorizadas · Nexo Comercial{% endblock %}
+
+{% block contenido %}
+<h1 class="h3 mb-3">Empresas priorizadas</h1>
+
+{# Etiqueta de cada franja: el código viaja en la dirección, la etiqueta es lo que se ve. #}
+{% set etiqueta_franja = dict(franjas) %}
+
+{# Filtros a mano: solo achican la lista, no cambian el orden ni la posición. #}
+<form method="get" action="/priorizadas" class="row g-3 align-items-end mb-4" aria-label="Filtros">
+    <div class="col-md-3">
+        <label for="actividad" class="form-label">Actividad</label>
+        <select id="actividad" name="actividad" class="form-select">
+            <option value="">Todas</option>
+            {% for actividad in lista.actividades %}
+            <option value="{{ actividad }}" {% if elegidos.actividad == actividad %}selected{% endif %}>{{ actividad }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label for="zona" class="form-label">Zona</label>
+        <select id="zona" name="zona" class="form-select">
+            <option value="">Todas</option>
+            {% for zona in lista.zonas %}
+            <option value="{{ zona }}" {% if elegidos.zona == zona %}selected{% endif %}>{{ zona }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label for="franja" class="form-label">Franja</label>
+        <select id="franja" name="franja" class="form-select">
+            <option value="">Todas</option>
+            {% for codigo, etiqueta in franjas %}
+            <option value="{{ codigo }}" {% if elegidos.franja == codigo %}selected{% endif %}>{{ etiqueta }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="col-md-3">
+        <button type="submit" class="btn btn-primary">Filtrar</button>
+        <a href="/priorizadas" class="btn btn-outline-primary">Limpiar</a>
+    </div>
+</form>
+
+<p class="text-body-secondary">Mostrando {{ lista.filas | length }} de {{ lista.total }} empresas.</p>
+
+{% if bloques %}
+    {% for titulo, filas in bloques %}
+    <h2 id="estrato-{{ loop.index }}" class="h5 mt-4">{{ titulo }}</h2>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle" aria-labelledby="estrato-{{ loop.index }}">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Empresa</th>
+                    <th scope="col">Franja</th>
+                    <th scope="col">En polo</th>
+                    <th scope="col" class="text-end">Volumen abastecible</th>
+                    <th scope="col" class="text-end">Sin determinar</th>
+                    <th scope="col">Motivo de prioridad</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fila in filas %}
+                <tr>
+                    {# La posición es la del estrato completo: el filtro no la cambia. #}
+                    <td>{{ fila.posicion }}</td>
+                    <td>{{ fila.empresa.nombre }}</td>
+                    <td>{{ etiqueta_franja.get(fila.franja, fila.franja) }}</td>
+                    <td>{{ "Sí" if fila.empresa.en_polo else "No" }}</td>
+                    <td class="text-end">
+                        {{ toneladas(fila.empresa.volumen_abastecible) if fila.empresa.volumen_abastecible is not none else "—" }}
+                    </td>
+                    <td class="text-end">
+                        {{ toneladas(fila.empresa.volumen_sin_determinar) if fila.empresa.volumen_sin_determinar > 0 else "—" }}
+                    </td>
+                    {# Un criterio por línea: se lee de un vistazo y la columna queda más angosta.
+                       Cada parte se escapa sola; el <br> es el único HTML que se agrega. #}
+                    <td>
+                        {% for parte in fila.motivo.split(" · ") %}{{ parte }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+{% elif lista.total > 0 %}
+<p>Ninguna empresa cumple esos filtros. <a href="/priorizadas">Ver la lista completa</a>.</p>
+{% else %}
+<p>Todavía no hay empresas verificadas para priorizar.</p>
+{% endif %}
+{% endblock %}

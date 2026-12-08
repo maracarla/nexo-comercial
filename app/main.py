@@ -11,7 +11,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import get_session_secret, is_development, session_cookie_secure
 from app.domain.errors import NexoError
 from app.web.rendering import STATIC_DIR, templates
-from app.web.routes import acceso, empresas, inicio, salud
+from app.web.routes import acceso, empresas, inicio, priorizadas, salud
 from app.web.sesion import INACTIVIDAD_MAXIMA_SEGUNDOS, SesionRequeridaError, usuario_actual
 
 logger = logging.getLogger(__name__)
@@ -48,6 +48,7 @@ app.include_router(acceso.router_publico)
 protegidas = APIRouter(dependencies=[Depends(usuario_actual)])
 protegidas.include_router(inicio.router)
 protegidas.include_router(empresas.router)
+protegidas.include_router(priorizadas.router)
 protegidas.include_router(acceso.router_protegido)
 app.include_router(protegidas)
 
