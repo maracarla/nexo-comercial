@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Actualizado: 2026-12-04
+> Actualizado: 2026-12-08 11:30
 
 Cómo está organizado el código de Nexo Comercial: capas, carpetas, dependencias y reglas.
 Es la foto actual del sistema: se actualiza cada vez que cambia la estructura.
@@ -35,29 +35,41 @@ Las carpetas aparecen cuando tienen archivos.
     │   ├── main.py                      ← FastAPI, sesión, rutas públicas y protegidas, errores
     │   ├── config.py                    ← DATABASE_URL, SESSION_SECRET, ENTORNO, SESSION_COOKIE_SECURE
     │   ├── domain/
-    │   │   ├── errors.py                ← NexoError y derivadas
+    │   │   ├── errors.py                ← NexoError y derivadas (incluido CuitRepetidoError)
+    │   │   ├── empresa.py               ← reglas del CUIT y del alta (DatosAlta, datos_del_formulario,
+    │   │   │                               errores_del_alta), EmpresaEncontrada y Opcion
     │   │   └── usuario.py               ← Usuario (sin credenciales) y la regla puede_entrar()
     │   ├── application/
-    │   │   └── acceso.py                ← iniciar_sesion() y usuario_que_puede_entrar()
+    │   │   ├── acceso.py                ← iniciar_sesion() y usuario_que_puede_entrar()
+    │   │   └── empresas.py              ← buscar(), opciones_del_formulario(), nombre_de_empresa()
+    │   │                                   y agregar() (el alta, en una transacción)
     │   ├── infrastructure/
     │   │   └── database/
     │   │       ├── connection.py        ← get_connection(): abre la conexión a PostgreSQL
+    │   │       ├── empresas.py          ← búsqueda; lecturas, comprobaciones (FOR SHARE) y escrituras del alta
+    │   │       ├── listas.py            ← catálogos: actividades, divisiones y fuentes aprobadas
     │   │       └── usuarios.py          ← consultas de usuarios (el hash, solo para el inicio de sesión)
     │   └── web/
     │       ├── rendering.py             ← configuración de Jinja, compartida por las rutas
     │       ├── sesion.py                ← el control de cada pedido protegido: los dos relojes y el usuario
+    │       ├── static/                  ← Bootstrap (tema Flatly) y su JavaScript, copiados al repo: público
     │       ├── routes/
     │       │   ├── acceso.py            ← GET y POST /login (públicas), POST /logout (protegida)
+    │       │   ├── empresas.py          ← GET /empresas (buscador), GET /empresas/nueva y POST /empresas (alta)
     │       │   ├── inicio.py            ← GET / (protegida)
     │       │   └── salud.py             ← GET /salud y GET /salud/db (públicas)
     │       └── templates/
+    │           ├── base.html            ← plantilla común: menú, usuario y "Salir"
+    │           ├── empresas.html        ← el buscador
+    │           ├── empresa_nueva.html   ← el formulario de alta
     │           ├── error.html           ← página genérica, sin detalles técnicos
     │           ├── inicio.html
     │           └── login.html
     ├── scripts/
     │   └── generar_hash.py              ← genera el hash Argon2id de una contraseña, sin guardarla
-    ├── db/                              ← scripts SQL numerados y su registro (db/README.md)
-    ├── tests/                           ← misma forma que app/, más conftest.py
+    ├── db/                              ← scripts SQL numerados (001 a 006), reinicio_desarrollo.sql
+    │                                       (solo desarrollo) y su registro (db/README.md)
+    ├── tests/                           ← misma forma que app/, más conftest.py y test_reglas_del_proyecto.py
     ├── docs/
     │   ├── arquitectura.md              ← este documento
     │   └── dependencias.md              ← qué biblioteca se usa para qué
@@ -97,6 +109,18 @@ Cada carpeta de `app/` tiene un `__init__.py` vacío, que la marca como paquete 
   comparten la transacción: se confirman o se deshacen juntas.
 - Decisión del 04/12/2026 (maestro, sección 11.1). El criterio general está en
   `metodologia/lineamientos/principios/` del repositorio del curso.
+- **Lo que se comprueba antes de escribir, se bloquea** (05/12/2026): si un caso de uso comprueba que
+  algo sigue vigente (por ejemplo, la fuente o la división elegidas en el alta) y después escribe
+  apoyándose en eso, la consulta lleva `FOR SHARE` y corre en la misma conexión que las escrituras. En
+  *read committed*, cada consulta ve lo último confirmado: sin el bloqueo, otra transacción podría
+  cambiar esas filas entre la comprobación y la escritura. `FOR SHARE` (y no `FOR UPDATE`) frena los
+  cambios en esas filas sin frenar otros casos de uso que las lean. El bloqueo dura hasta el `COMMIT` o
+  el `ROLLBACK`.
+- **Auditoría** (05/12/2026): toda operación sobre un dato controlado escribe en `dato_controlado` y en
+  `auditoria` en la misma transacción, y las dos escrituras van en **una sola función** de
+  `infrastructure/`, para que no se pueda escribir una sin la otra. Los códigos de acción y de entidad
+  (`alta`, `empresa`, `dato_controlado`) son constantes únicas, compartidas por lo que escribe y lo que
+  lee la auditoría.
 
 **Excepción documentada:** `web/routes/salud.py` (`/salud/db`) llama directo a
 `infrastructure/database/connection.py`, porque un chequeo técnico de conexión no tiene reglas de
@@ -132,11 +156,12 @@ Un pedido de inicio de sesión recorre las capas así:
 
 | Capa | Qué hace |
 |---|---|
-| `domain/errors.py` | Define los errores propios: `NexoError` (base), `ConfigurationError`, `DatabaseUnavailableError`, `DatabaseQueryError` |
+| `domain/errors.py` | Define los errores propios: `NexoError` (base), `ConfigurationError`, `DatabaseUnavailableError`, `DatabaseQueryError`, `CuitRepetidoError` |
 | `infrastructure/` | Traduce el error técnico a uno propio, conservando el original como causa (`raise … from error`) |
 | `web/` | Atrapa `NexoError` y responde sin detalles técnicos: `/salud/db` responde `503` "no disponible", y el resto, la página `error.html` con `503`. El detalle va al log. Un error inesperado no se atrapa: FastAPI responde `500` y lo registra |
 | `web/sesion.py` | Sin una sesión válida lanza `SesionRequeridaError`, que no es un `NexoError`: `main.py` la convierte en una redirección a `/login` |
 | Quien hace una consulta | Maneja los errores de esa consulta (por ejemplo, un CUIT duplicado es una regla del negocio, no un error técnico) |
+| `CuitRepetidoError` (alta) | Regla del negocio, no error técnico. `infrastructure/` la lanza cuando la base rechaza el `INSERT` por la restricción `UNIQUE` del CUIT (`empresa_cuit_key`); `application/` la atrapa **por fuera** del `with` de la conexión (primero se deshace la transacción) y devuelve un resultado de "CUIT repetido"; la web vuelve a mostrar el formulario con `409` |
 
 Ningún mensaje ni log muestra credenciales, contraseñas ni hashes.
 
@@ -185,12 +210,14 @@ Ante la duda: si el término pertenece al negocio (figura en el modelo de datos)
 - **Unitarias:** sin red ni base; lo que hay alrededor (la base, el reloj) se reemplaza con
   `monkeypatch`. Se corren siempre.
 - **De integración** (etiqueta `integration`): contra la base de **desarrollo**. **Nunca contra
-  producción.**
+  producción.** Las que escriben trabajan en una conexión propia cuya transacción **se deshace siempre**
+  (`rollback()` en el `finally`), y no con `with get_connection()`, que confirmaría los cambios.
 - **Las rutas** se prueban con el `TestClient` de FastAPI (necesita `httpx2`), con
   `base_url="https://testserver"` para que guarde la cookie `Secure`.
 - **Ninguna prueba usa contraseñas reales:** donde hace falta un hash, se genera con una contraseña
   inventada.
-- Cómo se corren: `pytest -v` (todas), `pytest -v -m integration` (solo las de la base).
+- Cómo se corren: `pytest -v` (todas), `pytest -v -m integration` (solo las de la base),
+  `pytest -q -m "not integration"` (solo las unitarias).
 
 ## 10. Dependencias
 
@@ -200,3 +227,35 @@ Ante la duda: si el término pertenece al negocio (figura en el modelo de datos)
 | `requirements-dev.txt` | `-r requirements.txt` más las herramientas de desarrollo (`pytest`, `httpx2`) |
 
 Para qué se usa cada una y por qué: `docs/dependencias.md`.
+
+## 11. Alta manual de una empresa
+
+Va al final para no renumerar las secciones anteriores, que se citan desde el código.
+
+Un pedido de alta recorre las capas así:
+
+    navegador ── POST /empresas ──► web/routes/empresas.py      recibe los campos, todos como texto
+                                       │ agregar(campos, adicionales, usuario_id)
+                                       ▼
+                                    application/empresas.py
+                                       1. domain/: datos_del_formulario() y errores_del_alta()
+                                          si hay errores, los devuelve sin abrir la base
+                                       2. abre UNA conexión: una sola transacción
+                                       3. infrastructure/: fuente, división y actividades vigentes (FOR SHARE)
+                                       4. infrastructure/: criterio de alta vigente
+                                       5. infrastructure/: empresa y su auditoría, actividades,
+                                          dirección propia, medios, y cada dato controlado con su auditoría
+                                       al salir del with: COMMIT, o ROLLBACK si hubo un error
+                                       ▼
+                                    ResultadoAlta: creada · errores del formulario · CUIT repetido
+                                       ▲
+                                    web: 303 a /empresas/nueva?agregada=<id> (Post/Redirect/Get),
+                                         o el formulario con lo escrito y los mensajes (422 o 409)
+
+- **`application/` no lanza errores de formulario hacia la web:** devuelve un resultado. Los errores
+  técnicos (base caída, criterio de alta faltante) sí suben, a la página genérica.
+- **La web vuelve a mostrar lo que se escribió**, no los datos limpios: la persona tiene que ver lo que
+  puso para corregirlo.
+- **Qué datos del alta son controlados lo decide `application/`;** `infrastructure/` solo los escribe.
+- Las decisiones (campos, fuente, estados, auditoría, limitaciones): maestro, sección 11.1,
+  "Pantalla 1, parte 2".
