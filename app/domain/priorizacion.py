@@ -141,9 +141,9 @@ def franja(volumen: Decimal | None, cortes: Cortes) -> str:
 # Texto de cada franja en el motivo. Sin determinar no tiene franja:
 # su motivo empieza con "Volumen sin determinar".
 _ETIQUETA_DE_FRANJA = {
-    FRANJA_ALTA: "Franja alta",
-    FRANJA_MEDIA: "Franja media",
-    FRANJA_BAJA: "Franja baja",
+    FRANJA_ALTA: "Prioridad alta",
+    FRANJA_MEDIA: "Prioridad media",
+    FRANJA_BAJA: "Prioridad baja",
 }
 
 _UN_DECIMAL = Decimal("0.1")
@@ -181,19 +181,20 @@ def motivo(empresa: EmpresaPriorizable, franja_empresa: str) -> str:
         franja_empresa: Su franja, calculada con franja().
 
     Returns:
-        Por ejemplo "Franja media · en polo industrial · 5 t/mes ·
-        2 t/mes sin determinar" o "Volumen sin determinar".
+        Por ejemplo "Prioridad media · En polo industrial · Volumen abastecible:
+        5 t/mes · Otros 2 t/mes sin determinar". La pantalla muestra cada
+        criterio en su propia línea.
     """
     if franja_empresa == FRANJA_SIN_DETERMINAR:
-        partes = ["Volumen sin determinar"]
+        partes = ["Prioridad sin determinar", "Sin datos para calcular el volumen"]
     else:
         partes = [_ETIQUETA_DE_FRANJA[franja_empresa]]
         if empresa.en_polo:
-            partes.append("en polo industrial")
-        partes.append(formato_toneladas(empresa.volumen_abastecible))
+            partes.append("En polo industrial")
+        partes.append(f"Volumen abastecible: {formato_toneladas(empresa.volumen_abastecible)}")
     # La parte con modalidad sin determinar se muestra aparte y no anula el resto.
     if empresa.volumen_sin_determinar > 0:
-        partes.append(f"{formato_toneladas(empresa.volumen_sin_determinar)} sin determinar")
+        partes.append(f"Otros {formato_toneladas(empresa.volumen_sin_determinar)} sin determinar")
     return " · ".join(partes)
 
 

@@ -58,8 +58,8 @@ def _lista(empresas: list[EmpresaPriorizable]) -> ListaPriorizada:
         actividades=sorted({e.actividad for e in empresas}),
         zonas=sorted({e.zona for e in empresas}),
         total=len(filas),
+        cortes=CORTES,
     )
-
 
 LISTA = _lista(
     [
@@ -111,8 +111,11 @@ def test_muestra_los_estratos_en_orden_con_el_motivo(cliente):
     assert html.index("Panadería Beta (demo)") < html.index("Panadería Alfa (demo)")
     assert html.index("Panadería Alfa (demo)") < html.index("Panadería Épsilon (demo)")
     # En pantalla, un criterio por línea.
-    assert "Franja alta<br>en polo industrial<br>11 t/mes" in html
-    assert "Volumen sin determinar" in html
+    assert "Prioridad alta<br>En polo industrial<br>Volumen abastecible: 11 t/mes" in html
+    assert "Sin datos para calcular el volumen" in html
+    # La explicación usa los cortes del cálculo.
+    assert "alta, 10 t/mes o más" in html
+    assert "media, desde 3 y menos de 10 t/mes" in html
     assert "Mostrando 4 de 4 empresas." in html
 
 
@@ -132,7 +135,9 @@ def test_la_opcion_elegida_queda_marcada(cliente):
 
 
 def test_sin_filas_por_los_filtros_lo_dice(cliente, priorizadas):
-    priorizadas.lista = ListaPriorizada(filas=[], actividades=["Panadería"], zonas=["CABA"], total=4)
+    priorizadas.lista = ListaPriorizada(
+        filas=[], actividades=["Panadería"], zonas=["CABA"], total=4, cortes=CORTES
+    )
 
     respuesta = cliente.get("/priorizadas", params={"franja": "alta"})
 
@@ -141,7 +146,7 @@ def test_sin_filas_por_los_filtros_lo_dice(cliente, priorizadas):
 
 
 def test_sin_empresas_verificadas_lo_dice(cliente, priorizadas):
-    priorizadas.lista = ListaPriorizada(filas=[], actividades=[], zonas=[], total=0)
+    priorizadas.lista = ListaPriorizada(filas=[], actividades=[], zonas=[], total=0, cortes=CORTES)
 
     respuesta = cliente.get("/priorizadas")
 

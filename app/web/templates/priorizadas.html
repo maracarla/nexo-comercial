@@ -3,7 +3,19 @@
 {% block titulo %}Empresas priorizadas · Nexo Comercial{% endblock %}
 
 {% block contenido %}
-<h1 class="h3 mb-3">Empresas priorizadas</h1>
+<h1 class="h3 mb-2">Empresas priorizadas</h1>
+<p class="mb-1">Empresas verificadas que podemos contactar, ordenadas según el volumen mensual que potencialmente podríamos abastecerles.</p>
+
+{# Explicación plegada: <details> es HTML sin JavaScript y lo anuncian los lectores de pantalla.
+   Los cortes son los que usó el cálculo (lista.cortes): el texto no contradice la clasificación. #}
+<details class="mb-4">
+    <summary>¿Cómo se calcula y se ordena?</summary>
+    <ul class="mt-2">
+        <li><strong>Volumen abastecible:</strong> suma del consumo mensual de harina y azúcar que la empresa compra a distribuidores, en toneladas por mes (t/mes). Lo que compra directamente al molino o al ingenio no se cuenta, porque no forma parte de lo que podemos abastecer. Cuando no sabemos si compra a un distribuidor o directamente, ese consumo se muestra aparte como «sin determinar».</li>
+        <li><strong>Prioridad:</strong> alta, {{ toneladas(lista.cortes.alta_desde) }} o más; media, desde {{ toneladas(lista.cortes.media_desde) | replace(" t/mes", "") }} y menos de {{ toneladas(lista.cortes.alta_desde) }}; baja, menos de {{ toneladas(lista.cortes.media_desde) }}. Las empresas sin información suficiente para calcular el volumen quedan al final.</li>
+        <li><strong>Dentro de cada prioridad:</strong> primero las que reciben la mercadería en un polo industrial, después las de mayor volumen y, si empatan, las incorporadas más recientemente.</li>
+    </ul>
+</details>
 
 {# Etiqueta de cada franja: el código viaja en la dirección, la etiqueta es lo que se ve. #}
 {% set etiqueta_franja = dict(franjas) %}
@@ -29,7 +41,7 @@
         </select>
     </div>
     <div class="col-md-3">
-        <label for="franja" class="form-label">Franja</label>
+        <label for="franja" class="form-label">Prioridad</label>
         <select id="franja" name="franja" class="form-select">
             <option value="">Todas</option>
             {% for codigo, etiqueta in franjas %}
@@ -54,10 +66,10 @@
                 <tr>
                     <th scope="col">#</th>
                     <th scope="col">Empresa</th>
-                    <th scope="col">Franja</th>
+                    <th scope="col">Prioridad</th>
                     <th scope="col">En polo</th>
-                    <th scope="col" class="text-end">Volumen abastecible</th>
-                    <th scope="col" class="text-end">Sin determinar</th>
+                    <th scope="col" class="text-end">Volumen abastecible (t/mes)</th>
+                    <th scope="col" class="text-end">Sin determinar (t/mes)</th>
                     <th scope="col">Motivo de prioridad</th>
                 </tr>
             </thead>

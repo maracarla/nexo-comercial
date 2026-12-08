@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 
 from app.domain.priorizacion import (
+    Cortes,
     EmpresaPriorizada,
     clave_alfabetica,
     filtrar,
@@ -21,12 +22,14 @@ class ListaPriorizada:
         actividades: Las opciones del filtro de actividad, de la lista completa.
         zonas: Las opciones del filtro de zona, de la lista completa.
         total: Cuántas empresas tiene la lista sin filtrar.
+        cortes: Los cortes con los que se clasificó, para explicarlos en la pantalla.
     """
 
     filas: list[EmpresaPriorizada]
     actividades: list[str]
     zonas: list[str]
     total: int
+    cortes: Cortes
 
 
 def lista_priorizada(
@@ -62,6 +65,8 @@ def lista_priorizada(
         actividades=sorted({fila.empresa.actividad for fila in completa}, key=clave_alfabetica),
         zonas=sorted({fila.empresa.zona for fila in completa}, key=clave_alfabetica),
         total=len(completa),
+        # Los mismos cortes del cálculo: la explicación no puede contradecir la clasificación.
+        cortes=cortes,
     )
 
 

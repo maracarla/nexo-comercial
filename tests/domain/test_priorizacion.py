@@ -123,18 +123,20 @@ def test_formato_toneladas(valor: str, esperado: str) -> None:
 def test_motivo_con_polo_y_parte_sin_determinar() -> None:
     gamma = _empresa(3, "Gamma", "5", en_polo=True, sin_determinar="2")
     assert motivo(gamma, FRANJA_MEDIA) == (
-        "Franja media · en polo industrial · 5 t/mes · 2 t/mes sin determinar"
+        "Prioridad media · En polo industrial · Volumen abastecible: 5 t/mes"
+        " · Otros 2 t/mes sin determinar"
     )
-
 
 def test_motivo_sin_polo_ni_parte_sin_determinar() -> None:
     alfa = _empresa(1, "Alfa", "12")
-    assert motivo(alfa, FRANJA_ALTA) == "Franja alta · 12 t/mes"
+    assert motivo(alfa, FRANJA_ALTA) == "Prioridad alta · Volumen abastecible: 12 t/mes"
 
 
 def test_motivo_de_empresa_sin_determinar() -> None:
     epsilon = _empresa(5, "Épsilon", None)
-    assert motivo(epsilon, FRANJA_SIN_DETERMINAR) == "Volumen sin determinar"
+    assert motivo(epsilon, FRANJA_SIN_DETERMINAR) == (
+        "Prioridad sin determinar · Sin datos para calcular el volumen"
+    )
 
 
 
