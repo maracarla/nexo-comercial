@@ -13,6 +13,7 @@ from dataclasses import dataclass
 _PESOS_CUIT = (5, 4, 3, 2, 7, 6, 5, 4, 3, 2)
 
 MENSAJE_CUIT_INVALIDO = "El CUIT no es válido: revisá los 11 números."
+MENSAJE_CUIT_REPETIDO = "Ya existe una empresa con ese CUIT."
 MENSAJE_SIN_NOMBRE = "Completá el nombre comercial o la razón social."
 MENSAJE_SIN_ACTIVIDAD = "Elegí la actividad principal."
 MENSAJE_SIN_CALLE = "Completá la calle de la dirección."
