@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Actualizado: 2026-12-08 11:30
+> Actualizado: 2026-12-08 21:00
 
 Cómo está organizado el código de Nexo Comercial: capas, carpetas, dependencias y reglas.
 Es la foto actual del sistema: se actualiza cada vez que cambia la estructura.
@@ -38,16 +38,19 @@ Las carpetas aparecen cuando tienen archivos.
     │   │   ├── errors.py                ← NexoError y derivadas (incluido CuitRepetidoError)
     │   │   ├── empresa.py               ← reglas del CUIT y del alta (DatosAlta, datos_del_formulario,
     │   │   │                               errores_del_alta), EmpresaEncontrada y Opcion
+    │   │   ├── priorizacion.py          ← lista priorizada: Cortes, franja, motivo, orden y filtro (puro)
     │   │   └── usuario.py               ← Usuario (sin credenciales) y la regla puede_entrar()
     │   ├── application/
     │   │   ├── acceso.py                ← iniciar_sesion() y usuario_que_puede_entrar()
-    │   │   └── empresas.py              ← buscar(), opciones_del_formulario(), nombre_de_empresa()
-    │   │                                   y agregar() (el alta, en una transacción)
+    │   │   ├── empresas.py              ← buscar(), opciones_del_formulario(), nombre_de_empresa()
+    │   │   │                               y agregar() (el alta, en una transacción)
+    │   │   └── priorizacion.py          ← lista_priorizada(): cortes, hechos, priorizar y filtrar
     │   ├── infrastructure/
     │   │   └── database/
     │   │       ├── connection.py        ← get_connection(): abre la conexión a PostgreSQL
     │   │       ├── empresas.py          ← búsqueda; lecturas, comprobaciones (FOR SHARE) y escrituras del alta
     │   │       ├── listas.py            ← catálogos: actividades, divisiones y fuentes aprobadas
+    │   │       ├── priorizacion.py      ← los hechos por empresa de la lista priorizada y los cortes
     │   │       └── usuarios.py          ← consultas de usuarios (el hash, solo para el inicio de sesión)
     │   └── web/
     │       ├── rendering.py             ← configuración de Jinja, compartida por las rutas
@@ -57,6 +60,7 @@ Las carpetas aparecen cuando tienen archivos.
     │       │   ├── acceso.py            ← GET y POST /login (públicas), POST /logout (protegida)
     │       │   ├── empresas.py          ← GET /empresas (buscador), GET /empresas/nueva y POST /empresas (alta)
     │       │   ├── inicio.py            ← GET / (protegida)
+    │       │   ├── priorizadas.py       ← GET /priorizadas (lista priorizada con filtros)
     │       │   └── salud.py             ← GET /salud y GET /salud/db (públicas)
     │       └── templates/
     │           ├── base.html            ← plantilla común: menú, usuario y "Salir"
@@ -64,12 +68,14 @@ Las carpetas aparecen cuando tienen archivos.
     │           ├── empresa_nueva.html   ← el formulario de alta
     │           ├── error.html           ← página genérica, sin detalles técnicos
     │           ├── inicio.html
-    │           └── login.html
+    │           ├── login.html
+    │           └── priorizadas.html     ← la lista priorizada, con los filtros y la explicación plegada
     ├── scripts/
     │   └── generar_hash.py              ← genera el hash Argon2id de una contraseña, sin guardarla
     ├── db/                              ← scripts SQL numerados (001 a 006), reinicio_desarrollo.sql
     │                                       (solo desarrollo) y su registro (db/README.md)
-    ├── tests/                           ← misma forma que app/, más conftest.py y test_reglas_del_proyecto.py
+    ├── tests/                           ← misma forma que app/, cada carpeta con su __init__.py,
+    │                                       más conftest.py y test_reglas_del_proyecto.py
     ├── docs/
     │   ├── arquitectura.md              ← este documento
     │   └── dependencias.md              ← qué biblioteca se usa para qué
@@ -162,6 +168,7 @@ Un pedido de inicio de sesión recorre las capas así:
 | `web/sesion.py` | Sin una sesión válida lanza `SesionRequeridaError`, que no es un `NexoError`: `main.py` la convierte en una redirección a `/login` |
 | Quien hace una consulta | Maneja los errores de esa consulta (por ejemplo, un CUIT duplicado es una regla del negocio, no un error técnico) |
 | `CuitRepetidoError` (alta) | Regla del negocio, no error técnico. `infrastructure/` la lanza cuando la base rechaza el `INSERT` por la restricción `UNIQUE` del CUIT (`empresa_cuit_key`); `application/` la atrapa **por fuera** del `with` de la conexión (primero se deshace la transacción) y devuelve un resultado de "CUIT repetido"; la web vuelve a mostrar el formulario con `409` |
+| `ConfigurationError` (lista priorizada) | Los cortes de las franjas faltan o no son válidos: la clave `priorizacion_franjas` no está o su JSON está roto (lo lanza `infrastructure/`), o los valores no cumplen 0 < media < alta (lo lanza `Cortes`, en `domain/`). No hay valores por defecto: la web muestra la página genérica (`503`) y el detalle va al log |
 
 Ningún mensaje ni log muestra credenciales, contraseñas ni hashes.
 
@@ -207,6 +214,10 @@ Ante la duda: si el término pertenece al negocio (figura en el modelo de datos)
 
 - **pytest**, con `tests/` en la misma forma que `app/`. `tests/conftest.py` define una clave de
   sesión solo para las pruebas.
+- **Cada carpeta de `tests/` lleva su `__init__.py`**, como `app/` (08/12/2026). Sin eso, pytest carga
+  cada archivo solo por su nombre, y dos archivos con el mismo nombre en carpetas distintas
+  (`tests/domain/test_priorizacion.py` y `tests/infrastructure/database/test_priorizacion.py`) chocan al
+  cargarse ("import file mismatch"). Con cada carpeta como paquete, el nombre completo es único.
 - **Unitarias:** sin red ni base; lo que hay alrededor (la base, el reloj) se reemplaza con
   `monkeypatch`. Se corren siempre.
 - **De integración** (etiqueta `integration`): contra la base de **desarrollo**. **Nunca contra
@@ -259,3 +270,41 @@ Un pedido de alta recorre las capas así:
 - **Qué datos del alta son controlados lo decide `application/`;** `infrastructure/` solo los escribe.
 - Las decisiones (campos, fuente, estados, auditoría, limitaciones): maestro, sección 11.1,
   "Pantalla 1, parte 2".
+
+## 12. Lista priorizada
+
+Va al final, como la 11, para no renumerar las secciones anteriores.
+
+Un pedido a la lista priorizada recorre las capas así:
+
+    navegador ── GET /priorizadas?zona=…&franja=… ──► web/routes/priorizadas.py   los filtros, como texto
+                                       │ lista_priorizada(actividad, zona, franja)
+                                       ▼
+                                    application/priorizacion.py
+                                       1. abre UNA conexión (solo lee)
+                                       2. infrastructure/: los cortes (primero: si están mal, falla antes
+                                          de la consulta pesada)
+                                       3. infrastructure/: los hechos por empresa
+                                       4. domain/: priorizar() la lista COMPLETA y después filtrar()
+                                       5. las opciones de los filtros, de la lista completa
+                                       ▼
+                                    ListaPriorizada: filas filtradas, opciones, total y los mismos Cortes
+                                       ▲
+                                    web: un bloque por estrato (corte de control, sin groupby de Jinja)
+
+- **Los hechos en SQL y las reglas en `domain/`:** la consulta trae una fila por empresa (estrato, polo,
+  volumen abastecible o nulo, parte sin determinar, fecha de alta) y `domain/priorizacion.py` calcula la
+  franja, el motivo y el orden. Así el orden se prueba con pruebas unitarias, sin la base.
+- **La consulta devuelve las columnas en el orden de los campos** de `EmpresaPriorizable`: se arma con
+  `EmpresaPriorizable(*fila)`. La prueba de integración controla los tipos, que delatan un cambio de
+  orden.
+- **Se prioriza la lista completa y después se filtra:** así filtrar no cambia la posición de una
+  empresa en su estrato.
+- **Los cortes se leen una sola vez por pedido** y el mismo objeto se usa para clasificar y para la
+  explicación de la pantalla: el texto no puede contradecir la clasificación.
+- **La plantilla no usa el `groupby` de Jinja:** ordena los grupos por su cuenta, sin ignorar las
+  tildes, y desharía el orden decidido. Los bloques los arma la ruta, recorriendo la lista ya ordenada.
+- **El motivo se parte en líneas en la plantilla:** `domain/` lo arma con " · ", la plantilla imprime
+  cada parte escapada y agrega solo el `<br>`.
+- Las decisiones del negocio (quién entra, el consumo que se usa, el medio permitido, el orden, el
+  formato del motivo, los textos): maestro, sección 11.1, "Pantalla 3, v1".
