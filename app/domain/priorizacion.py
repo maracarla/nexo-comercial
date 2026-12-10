@@ -182,7 +182,7 @@ def motivo(empresa: EmpresaPriorizable, franja_empresa: str) -> str:
 
     Returns:
         Por ejemplo "Prioridad media · En polo industrial · Volumen abastecible:
-        5 t/mes · Otros 2 t/mes sin determinar". La pantalla muestra cada
+        5 t/mes · Otros 2 t/mes: no se sabe a quién compra". La pantalla muestra cada
         criterio en su propia línea.
     """
     if franja_empresa == FRANJA_SIN_DETERMINAR:
@@ -194,7 +194,7 @@ def motivo(empresa: EmpresaPriorizable, franja_empresa: str) -> str:
         partes.append(f"Volumen abastecible: {formato_toneladas(empresa.volumen_abastecible)}")
     # La parte con modalidad sin determinar se muestra aparte y no anula el resto.
     if empresa.volumen_sin_determinar > 0:
-        partes.append(f"Otros {formato_toneladas(empresa.volumen_sin_determinar)} sin determinar")
+        partes.append(f"Otros {formato_toneladas(empresa.volumen_sin_determinar)}: no se sabe a quién compra")
     return " · ".join(partes)
 
 

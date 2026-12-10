@@ -117,6 +117,7 @@ def test_muestra_los_estratos_en_orden_con_el_motivo(cliente):
     assert "alta, 10 t/mes o más" in html
     assert "media, desde 3 y menos de 10 t/mes" in html
     assert "Mostrando 4 de 4 empresas." in html
+    assert "No se sabe a quién compra (t/mes)" in html
 
 
 def test_los_filtros_llegan_al_caso_de_uso(cliente, priorizadas):

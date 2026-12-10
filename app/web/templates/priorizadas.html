@@ -11,7 +11,7 @@
 <details class="mb-4">
     <summary>¿Cómo se calcula y se ordena?</summary>
     <ul class="mt-2">
-        <li><strong>Volumen abastecible:</strong> suma del consumo mensual de harina y azúcar que la empresa compra a distribuidores, en toneladas por mes (t/mes). Lo que compra directamente al molino o al ingenio no se cuenta, porque no forma parte de lo que podemos abastecer. Cuando no sabemos si compra a un distribuidor o directamente, ese consumo se muestra aparte como «sin determinar».</li>
+        <li><strong>Volumen abastecible:</strong> suma del consumo mensual de harina y azúcar que la empresa compra a distribuidores, en toneladas por mes (t/mes). Lo que compra directamente al molino o al ingenio no se cuenta, porque no forma parte de lo que podemos abastecer. Cuando no sabemos si compra a un distribuidor o directamente, ese consumo se muestra aparte, en la columna «No se sabe a quién compra», y no se suma al volumen abastecible.</li>
         <li><strong>Prioridad:</strong> alta, {{ toneladas(lista.cortes.alta_desde) }} o más; media, desde {{ toneladas(lista.cortes.media_desde) | replace(" t/mes", "") }} y menos de {{ toneladas(lista.cortes.alta_desde) }}; baja, menos de {{ toneladas(lista.cortes.media_desde) }}. Las empresas sin información suficiente para calcular el volumen quedan al final.</li>
         <li><strong>Dentro de cada prioridad:</strong> primero las que reciben la mercadería en un polo industrial, después las de mayor volumen y, si empatan, las incorporadas más recientemente.</li>
     </ul>
@@ -67,9 +67,9 @@
                     <th scope="col">#</th>
                     <th scope="col">Empresa</th>
                     <th scope="col">Prioridad</th>
-                    <th scope="col">En polo</th>
+                    <th scope="col">En polo industrial</th>
                     <th scope="col" class="text-end">Volumen abastecible (t/mes)</th>
-                    <th scope="col" class="text-end">Sin determinar (t/mes)</th>
+                    <th scope="col" class="text-end">No se sabe a quién compra (t/mes)</th>
                     <th scope="col">Motivo de prioridad</th>
                 </tr>
             </thead>
@@ -82,10 +82,10 @@
                     <td>{{ etiqueta_franja.get(fila.franja, fila.franja) }}</td>
                     <td>{{ "Sí" if fila.empresa.en_polo else "No" }}</td>
                     <td class="text-end">
-                        {{ toneladas(fila.empresa.volumen_abastecible) if fila.empresa.volumen_abastecible is not none else "—" }}
+                        {{ (toneladas(fila.empresa.volumen_abastecible) | replace(" t/mes", "")) if fila.empresa.volumen_abastecible is not none else "—" }}
                     </td>
                     <td class="text-end">
-                        {{ toneladas(fila.empresa.volumen_sin_determinar) if fila.empresa.volumen_sin_determinar > 0 else "—" }}
+                        {{ (toneladas(fila.empresa.volumen_sin_determinar) | replace(" t/mes", "")) if fila.empresa.volumen_sin_determinar > 0 else "—" }}
                     </td>
                     {# Un criterio por línea: se lee de un vistazo y la columna queda más angosta.
                        Cada parte se escapa sola; el <br> es el único HTML que se agrega. #}

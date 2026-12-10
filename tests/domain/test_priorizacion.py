@@ -124,7 +124,7 @@ def test_motivo_con_polo_y_parte_sin_determinar() -> None:
     gamma = _empresa(3, "Gamma", "5", en_polo=True, sin_determinar="2")
     assert motivo(gamma, FRANJA_MEDIA) == (
         "Prioridad media · En polo industrial · Volumen abastecible: 5 t/mes"
-        " · Otros 2 t/mes sin determinar"
+        " · Otros 2 t/mes: no se sabe a quién compra"
     )
 
 def test_motivo_sin_polo_ni_parte_sin_determinar() -> None:
