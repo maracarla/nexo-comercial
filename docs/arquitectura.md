@@ -1,6 +1,6 @@
 # Arquitectura
 
-> Actualizado: 2026-12-08 21:00
+> Actualizado: 2026-12-09 22:00
 
 Cómo está organizado el código de Nexo Comercial: capas, carpetas, dependencias y reglas.
 Es la foto actual del sistema: se actualiza cada vez que cambia la estructura.
@@ -83,6 +83,7 @@ Las carpetas aparecen cuando tienen archivos.
     ├── requirements-dev.txt             ← producción + herramientas de desarrollo
     ├── pyproject.toml                   ← configuración de pytest
     ├── .python-version                  ← Python 3.12 (lo lee Render)
+    ├── .env.example                     ← las variables de entorno, sin valores (el .env real no se sube)
     ├── .gitignore
     └── README.md                        ← qué es, cómo correrlo en local, cómo probarlo
 
@@ -184,6 +185,8 @@ Ningún mensaje ni log muestra credenciales, contraseñas ni hashes.
 - `DATABASE_URL` se lee **al usarla**: si falta, solo falla lo que necesita la base.
 - `SESSION_SECRET` se lee **al arrancar**: si falta, la aplicación no arranca, a propósito.
 - Desarrollo y producción usan **bases separadas** (dos ramas de Neon). El código es el mismo.
+- **`.env.example`** (09/12/2026) lista estas variables sin valores: se copia como `.env` y se completa. Las
+  pruebas unitarias no necesitan `.env`: `tests/conftest.py` pone una clave de sesión de prueba.
 
 | Ruta | Qué comprueba |
 |---|---|
